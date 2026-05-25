@@ -1,0 +1,11 @@
+# Dependabot configuration
+version: 2
+updates:
+  - package-ecosystem: "docker"
+    directory: "/crowdsec-firewall-bouncer/"
+    labels:
+      - "pr: dependency-update"
+    schedule:
+      interval: weekly
+      time: "06:00"
+    open-pull-requests-limit: 10
