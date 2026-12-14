@@ -106,7 +106,7 @@ Create the directory structure:
 sudo mkdir -p /volumeX/docker/crowdsec/{config,data,acquis.d}
 ```
 
-Copy `crowdsec-engine/docker-compose.yml` and `crowdsec-engine/acquis.d/nginx.yaml` to the appropriate locations.
+Copy `crowdsec-engine/docker-compose.yml` and `crowdsec-engine/acquis.d/nginx.yaml` to the appropriate locations. If you want the escalating ban durations from step 7, also copy `crowdsec-engine/config/profiles.yaml` to `/volumeX/docker/crowdsec/config/profiles.yaml` now, before the first start.
 
 ```bash
 cd /volumeX/docker/crowdsec
@@ -121,14 +121,14 @@ sudo docker exec crowdsec cscli collections install crowdsecurity/http-cve
 sudo docker exec crowdsec cscli collections install crowdsecurity/linux
 ```
 
-### 3. Enroll in CrowdSec Console (Optional)
+### 3. Enrol in CrowdSec Console (Optional)
 
 ```bash
 sudo docker exec crowdsec cscli console enroll YOUR_ENROLL_KEY --name "YOUR-SERVER-NAME"
 sudo docker restart crowdsec
 ```
 
-Get your enroll key from [app.crowdsec.net](https://app.crowdsec.net).
+Get your enrolment key from [app.crowdsec.net](https://app.crowdsec.net).
 
 ### 4. Firewall Bouncer
 
@@ -204,6 +204,7 @@ sudo docker exec crowdsec cscli bouncers list
 Create a custom whitelist so your own IPs are never banned:
 
 ```bash
+sudo mkdir -p /volumeX/docker/crowdsec/config/parsers/s02-enrich
 cat << 'EOF' | sudo tee /volumeX/docker/crowdsec/config/parsers/s02-enrich/custom-whitelists.yaml
 name: custom/whitelists
 description: "Whitelist trusted IPs"
@@ -223,7 +224,12 @@ sudo docker exec crowdsec cscli parsers list | grep white
 
 ### 7. Escalating Ban Durations (Optional)
 
-The included `profiles.yaml` configures escalating bans — repeat offenders get longer bans:
+The included `crowdsec-engine/config/profiles.yaml` configures escalating bans — repeat offenders get longer bans. It only takes effect once it's copied over CrowdSec's default profile:
+
+```bash
+sudo cp crowdsec-engine/config/profiles.yaml /volumeX/docker/crowdsec/config/profiles.yaml
+sudo docker restart crowdsec
+```
 
 - 1st offence: 24 hours
 - 2nd offence: 48 hours
@@ -234,7 +240,9 @@ The included `profiles.yaml` configures escalating bans — repeat offenders get
 
 If you have a Matrix homeserver, CrowdSec can send alerts to a Matrix room when bans are applied. See `crowdsec-engine/config/notifications/matrix.yaml` for the template.
 
-Register the notification in `profiles.yaml` under the `notifications` key.
+1. Copy it to `/volumeX/docker/crowdsec/config/notifications/matrix.yaml` and fill in your homeserver, room ID and the bot's access token. Use your homeserver's `https://` address so the token isn't sent in plain text.
+2. Uncomment the `notifications:` lines in `profiles.yaml`.
+3. Restart the engine with `sudo docker restart crowdsec`.
 
 ## Troubleshooting
 
@@ -273,11 +281,19 @@ This should show the `firewall-bouncer` with a recent "Last API pull" timestamp 
 ### Rules don't survive reboot
 Ensure `/usr/local/etc/rc.d/crowdsec-modules.sh` exists and is executable. The iptables rules are recreated each time the bouncer container starts, but the kernel modules must be loaded first.
 
+## Checking the configs
+
+The YAML files in this repo are checked on every push by `tests/check_configs.py`. To run it yourself (Python 3 with PyYAML):
+
+```bash
+python3 tests/check_configs.py
+```
+
 ## Credits
 
 - [@LaurenceJJones](https://github.com/LaurenceJJones) for pointing out the undocumented `iptables_add_rule_comments` config option, which eliminated the need for iptables wrapper scripts
 - AI used to assist with this setup
 
-## License
+## Licence
 
 MIT
