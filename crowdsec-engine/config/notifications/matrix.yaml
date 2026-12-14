@@ -26,7 +26,9 @@ format: |
   {{- end}}
   {{- end}}
 
-url: http://YOUR_MATRIX_SERVER:8008/_matrix/client/v3/rooms/YOUR_ROOM_ID/send/m.room.message
+# Use your homeserver's https:// address: the access token below is sent with
+# every request, so plain http exposes it to anyone on the network path.
+url: https://YOUR_MATRIX_SERVER/_matrix/client/v3/rooms/YOUR_ROOM_ID/send/m.room.message
 
 method: POST
 
